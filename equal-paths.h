@@ -29,4 +29,6 @@ struct Node {
  */
 bool equalPaths(Node * root);
 
+bool comparePaths(Node *node, int currentLength, int& leafDepth);
+
 #endif
