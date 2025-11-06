@@ -247,6 +247,14 @@ protected:
     virtual void nodeSwap( Node<Key,Value>* n1, Node<Key,Value>* n2) ;
 
     // Add helper functions here
+    // Helper function to for recursion on insertion
+    static Node<Key, Value>* successor(Node<Key, Value>* current);
+    Node<Key, Value>* recurseInsert(Node<Key, Value>* node, Node<Key, Value>* parent, const std::pair<const Key, Value> &keyValuePair);
+    void recurseClear(Node<Key, Value>* node);
+    Node<Key, Value>* recurseInternalFind(Node<Key, Value>* node, const Key& key) const;
+    Node<Key, Value>* recurseGetSmallestNode(Node<Key, Value>* node) const;
+    int recurseIsBalanced(Node<Key, Value>* node) const;
+
 
 
 protected:
@@ -267,6 +275,7 @@ template<class Key, class Value>
 BinarySearchTree<Key, Value>::iterator::iterator(Node<Key,Value> *ptr)
 {
     // TODO
+    current_ = ptr;
 }
 
 /**
@@ -276,7 +285,7 @@ template<class Key, class Value>
 BinarySearchTree<Key, Value>::iterator::iterator() 
 {
     // TODO
-
+    current_ = nullptr;
 }
 
 /**
@@ -309,6 +318,7 @@ BinarySearchTree<Key, Value>::iterator::operator==(
     const BinarySearchTree<Key, Value>::iterator& rhs) const
 {
     // TODO
+    return current_ == rhs.current_;
 }
 
 /**
@@ -321,7 +331,7 @@ BinarySearchTree<Key, Value>::iterator::operator!=(
     const BinarySearchTree<Key, Value>::iterator& rhs) const
 {
     // TODO
-
+    return current_ != rhs.current_;
 }
 
 
@@ -333,7 +343,8 @@ typename BinarySearchTree<Key, Value>::iterator&
 BinarySearchTree<Key, Value>::iterator::operator++()
 {
     // TODO
-
+    current_ = BinarySearchTree<Key, Value>::successor(current_);
+    return *this;
 }
 
 
@@ -356,6 +367,9 @@ template<class Key, class Value>
 BinarySearchTree<Key, Value>::BinarySearchTree() 
 {
     // TODO
+
+    // Set root to NULL
+    root_ = nullptr;
 }
 
 template<typename Key, typename Value>
@@ -363,6 +377,8 @@ BinarySearchTree<Key, Value>::~BinarySearchTree()
 {
     // TODO
 
+    // Call clear function
+    clear();
 }
 
 /**
@@ -445,6 +461,36 @@ template<class Key, class Value>
 void BinarySearchTree<Key, Value>::insert(const std::pair<const Key, Value> &keyValuePair)
 {
     // TODO
+    
+    // Call helper function to perform recursion   
+    this->root_ = recurseInsert(this->root_, nullptr, keyValuePair);
+
+}
+
+// Helper function
+template<class Key, class Value>
+Node<Key, Value>* BinarySearchTree<Key, Value>::recurseInsert(Node<Key, Value>* node, Node<Key, Value>* parent, const std::pair<const Key, Value> &keyValuePair){
+  // Base case creating new node
+  if(node == nullptr){
+    return new Node<Key, Value>(keyValuePair.first, keyValuePair.second, parent);
+  }
+
+  // Updating value for when key already exists
+  if(keyValuePair.first == node->getKey()){
+    node->setValue(keyValuePair.second);
+  }
+
+  // Go to the left (left has smaller keys than right) and pass current node as parent
+  else if(keyValuePair.first < node->getKey()){
+    node->setLeft(recurseInsert(node->getLeft(), node, keyValuePair));
+  }
+
+  // Go to the right (right has larger keys than left) and pass current node as parent
+  else{
+    node->setRight(recurseInsert(node->getRight(), node, keyValuePair));
+  }
+
+  return node;
 }
 
 
@@ -457,6 +503,53 @@ template<typename Key, typename Value>
 void BinarySearchTree<Key, Value>::remove(const Key& key)
 {
     // TODO
+
+    // Get node based on key
+    Node<Key, Value>* removeNode = internalFind(key);
+
+    // Check if key is in the tree
+    if(removeNode == nullptr){
+      return;
+    }
+
+    // Case 1: 2 children, swap with predecessor
+    if(removeNode->getLeft() && removeNode->getRight()){
+      nodeSwap(removeNode, predecessor(removeNode));
+    }
+
+    // Case 2: 0 ot 1 child, swap with child
+    Node<Key, Value>* child;
+    // Check if the child is on the left
+    if(removeNode->getLeft()){
+      child = removeNode->getLeft();
+    }
+    // Check if the child is on the right
+    else{
+      child = removeNode->getRight();
+    }
+
+    // Change parent's pointer
+    // Check if node is root and parent is null
+    if(removeNode->getParent() == nullptr){
+      root_ = child;
+    }else{
+      // Check if node is the left child of the parent
+      if(removeNode == removeNode->getParent()->getLeft()){
+        // Update left child of parent to be removed node's left child
+        removeNode->getParent()->setLeft(child);
+      }else{
+        // Update right child of parent to be removed node's right child
+        removeNode->getParent()->setRight(child);
+      }
+    }
+
+    // Update child's pointer to parent
+    if(child != nullptr){
+      child->setParent(removeNode->getParent());
+    }
+
+    // Delete node
+    delete removeNode;
 }
 
 
@@ -466,6 +559,65 @@ Node<Key, Value>*
 BinarySearchTree<Key, Value>::predecessor(Node<Key, Value>* current)
 {
     // TODO
+
+    // Base case
+    if(current == nullptr){
+      return nullptr;
+    }
+
+    // Left subtree case
+    if(current->getLeft() != nullptr){
+      // Create temporary node to store left node
+      Node<Key, Value>* temp = current->getLeft();
+      // Find largest node (rightmost node) of left subtree
+      while(temp->getRight() != nullptr){
+        temp = temp->getRight();
+      }
+      return temp;
+    }
+
+    // Ancessor predecessor case
+    Node<Key, Value>* parent = current->getParent();
+    // Loop while parent exists and that current node is on the left of parent (smaller than parent)
+    while(parent != nullptr && current == parent->getLeft()){
+      current = parent;
+      parent = parent->getParent();
+    }
+    return parent;
+
+}
+
+template<class Key, class Value>
+Node<Key, Value>*
+BinarySearchTree<Key, Value>::successor(Node<Key, Value>* current)
+{
+    // TODO
+
+    // Base case
+    if(current == nullptr){
+      return nullptr;
+    }
+
+    // Right subtree case
+    if(current->getRight() != nullptr){
+      // Create temporary node to store right node
+      Node<Key, Value>* temp = current->getRight();
+      // Find smallest node (leftmost node) of right subtree
+      while(temp->getLeft() != nullptr){
+        temp = temp->getLeft();
+      }
+      return temp;
+    }
+
+    // Ancessor successor case
+    Node<Key, Value>* parent = current->getParent();
+    // Loop while parent exists and that current node is on the right of parent (larger than parent)
+    while(parent != nullptr && current == parent->getRight()){
+      current = parent;
+      parent = parent->getParent();
+    }
+    return parent;
+
 }
 
 
@@ -477,6 +629,29 @@ template<typename Key, typename Value>
 void BinarySearchTree<Key, Value>::clear()
 {
     // TODO
+
+    // Call helper function beginning with root
+    recurseClear(this->root_);
+    // Update root to null after clearing
+    this->root_ = nullptr;
+}
+
+// Helper function for clear Binary Search Tree
+template<typename Key, typename Value>
+void BinarySearchTree<Key, Value>::recurseClear(Node<Key, Value>* node){
+
+    // Base case: check if tree is empty
+    if(node == nullptr){
+      return;
+    }
+
+    // Clear left subtree recursively
+    recurseClear(node->getLeft());
+    // Clear right subtree recursively
+    recurseClear(node->getRight());
+
+    // Delete node during post-order traversal
+    delete node;
 }
 
 
@@ -488,6 +663,27 @@ Node<Key, Value>*
 BinarySearchTree<Key, Value>::getSmallestNode() const
 {
     // TODO
+
+    // Call and return pointer to the smallest key from helper function
+    return recurseGetSmallestNode(this->root_);
+}
+
+// Helper function for get smallest node
+template<typename Key, typename Value>
+Node<Key, Value>* BinarySearchTree<Key, Value>::recurseGetSmallestNode(Node<Key, Value>* node) const{
+
+  // Base case: Binary Search Tree is empty
+  if(node == nullptr){
+    return nullptr;
+  }
+
+  // Base case: smallest key is found (leftmost node always has the smallest key)
+  if(node->getLeft() == nullptr){
+    return node;
+  }
+
+  // Recurse to the left
+  return recurseGetSmallestNode(node->getLeft());
 }
 
 /**
@@ -499,6 +695,27 @@ template<typename Key, typename Value>
 Node<Key, Value>* BinarySearchTree<Key, Value>::internalFind(const Key& key) const
 {
     // TODO
+
+    // Call and return pointer from helper function
+    return recurseInternalFind(this->root_, key);    
+}
+
+// Helper function for internal find
+template<typename Key, typename Value>
+Node<Key, Value>* BinarySearchTree<Key, Value>::recurseInternalFind(Node<Key, Value>* node, const Key& key) const{
+
+  // Base case: node is null or key of the node is the correct match
+  if(node == nullptr || node->getKey() == key){
+    return node;
+  }
+
+  // Check if the wanted key is less than the key of node and recurse left
+  if(key < node->getKey()){
+    return recurseInternalFind(node->getLeft(), key);
+  // Check if the wanted key is greater than the key of node and recurse right
+  }else{
+    return recurseInternalFind(node->getRight(), key);
+  }
 }
 
 /**
@@ -508,8 +725,34 @@ template<typename Key, typename Value>
 bool BinarySearchTree<Key, Value>::isBalanced() const
 {
     // TODO
+
+    // Call helper function for recursion and compare to see if it is invalid for AVL tree
+    return recurseIsBalanced(this->root_) != -1;
+
 }
 
+// Helper function for is balanced (if the BST is an AVL tree)
+template<typename Key, typename Value>
+int BinarySearchTree<Key, Value>::recurseIsBalanced(Node<Key, Value>* node) const{
+
+  // Base case: tree is empty (height is 0)
+  if(node == nullptr){
+    return 0;
+  }
+
+  // Recurse through left subtree to get left subtree height
+  int leftHeight = recurseIsBalanced(node->getLeft());
+  // Recruse through right subtree to get right subtree height
+  int rightHeight = recurseIsBalanced(node->getRight());
+
+  // Compare the left and right subtree heights to see if they are invalid for AVL tree (not within 1 of the height)
+  if(std::abs(leftHeight - rightHeight) > 1 || leftHeight == -1 || rightHeight == -1){
+    return -1;
+  }
+
+  // Return maximum height of the left and right subtrees, including the height to the root
+  return 1 + std::max(leftHeight, rightHeight);
+}
 
 
 template<typename Key, typename Value>
