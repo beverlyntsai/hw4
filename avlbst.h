@@ -1,3 +1,4 @@
+
 #ifndef AVLBST_H
 #define AVLBST_H
 
@@ -271,29 +272,20 @@ void AVLTree<Key, Value>::balanceUp(Node<Key, Value>* start){
     int balance = current->getBalance();
 
     // Store parent before rotation
-    AVLNode<Key, Value>* parent = static_cast<AVLNode<Key, Value>*>(current->getParent());
-
-    //std::cout << "checking node" << current->getKey() << " height: " << current->getHeight() << "balance: " << balance << std::endl;
+    //AVLNode<Key, Value>* parent = static_cast<AVLNode<Key, Value>*>(current->getParent());
 
     // Left rotation
     if(balance > 1){
 
-      //std::cout << "left heavy " << balance << std::endl;
 
       // Get balance of left child
-
       int leftChildBalance = getBalance(current->getLeft());
-
-      //std::cout << "left child balance: " << leftChildBalance << std::endl;
 
       // Check for left left structure
       if(leftChildBalance >= 0){
-        //std::cout << "left left" << std::endl;
 
         current = static_cast<AVLNode<Key, Value>*>(rightRotate(current));
       }else{
-
-        //std::cout << "left right" << std::endl;
        
         current->setLeft(leftRotate(current->getLeft()));
   
@@ -301,62 +293,46 @@ void AVLTree<Key, Value>::balanceUp(Node<Key, Value>* start){
         current = static_cast<AVLNode<Key, Value>*>(rightRotate(current));
       }
 
-      //std::cout << "after rotation current: " << current->getKey() << std::endl;
-
       if(current->getParent() == nullptr){
         this->root_ = current;
       }
-      updateHeight(current);
-      current = parent;
-      continue;
+      // updateHeight(current);
+      // current = parent;
+      // continue;
 
     }
     // Right rotation
     else if(balance < -1){
 
-      //std::cout << "right heave balance: " << balance << std::endl;
-
       // Get balance of right child
       int rightChildBalance = getBalance(current->getRight());
-
-      //std::cout << "right child balance: " << rightChildBalance << std::endl;
 
       // Check for right right structure
       if(rightChildBalance <= 0){
 
-        //std::cout << "right right" << std::endl;
-
         current = static_cast<AVLNode<Key, Value>*>(leftRotate(current));
       }else{
-
-          //std::cout << "right left" << std::endl;
           current->setRight(rightRotate(current->getRight()));
     
           current = static_cast<AVLNode<Key, Value>*>(leftRotate(current));
       }
 
-      //std::cout << "after rotation current: " << current->getKey() << std::endl;
-  
-    
 
       // Update root pointer
       if(current->getParent() == nullptr){
         this->root_ = current;
-        //std::cout << "updated root: " << current->getKey() << std::endl;
       }
 
-      updateHeight(current);
+      //updateHeight(current);
 
       // Update current to its parent for going up the AVL tree
-      current = parent;
-      continue;
+      //current = static_cast<AVLNode<Key, Value>*>(current->getParent());
+      //continue;
     }
 
+    current = static_cast<AVLNode<Key, Value>*>(current->getParent());
 
-    current = parent;
-
-    //std::cout << "balance complete" << std::endl;
-
+    //current = parent;
   }
     
 
@@ -399,16 +375,6 @@ Node<Key, Value>* AVLTree<Key, Value>::rightRotate(Node<Key, Value>* node1){
   // Update heights
   updateHeight(n1);
   updateHeight(n2);
-
-  // Calculate heights with balance
-  //int n1leftHeight = calculateHeight(n1->getLeft());
-  //int n1rightHeight = calculateHeight(n1->getRight());
-  //n1->setBalance(n1rightHeight - n1leftHeight);
-
-  //int n2leftHeight = calculateHeight(n2->getLeft());
-  //int n2rightHeight = calculateHeight(n2->getRight());
-  //n2->setBalance(n2rightHeight - n2leftHeight);
-
   return n2;
 }
 
@@ -449,16 +415,6 @@ Node<Key, Value>* AVLTree<Key, Value>::leftRotate(Node<Key, Value>* node1){
   // Update heights
   updateHeight(n1);
   updateHeight(n2);
-
-  // Update heights
-  //int n1leftHeight = calculateHeight(n1->getLeft());
-  //int n1rightHeight = calculateHeight(n1->getRight());
-  //n1->setBalance(n1rightHeight - n1leftHeight);
-
-  //int n2leftHeight = calculateHeight(n2->getLeft());
-  //int n2rightHeight = calculateHeight(n2->getRight());
-  //n2->setBalance(n2rightHeight - n2leftHeight);
-
   return n2;
 }
 
@@ -491,23 +447,12 @@ void AVLTree<Key, Value>:: remove(const Key& key)
 {
     // TODO
 
-
-
-
     // Find the node to remove based on key
     Node<Key, Value>* removeNode = this->internalFind(key);
     // Node does not exist
     if(removeNode == nullptr){
       return;
     }
-
-    // BinarySearchTree<Key, Value>::remove(key);
-
-    // if(this->root_ != nullptr){
-    //   balanceUp(this->root_);
-    //   //balanceUp(this->root_);
-    // }
-
 
     // Store parent of removed node
     AVLNode<Key, Value>* removeNodeParent = static_cast<AVLNode<Key, Value>*>(removeNode->getParent());
